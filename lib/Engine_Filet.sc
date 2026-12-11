@@ -11,7 +11,10 @@
 // last 20 ms of the loop are crossfaded into what was played just before
 // its start, so the loop closes without a click, here and in any file made
 // of it. The script first asks for the exact attack near each end
-// (`attack`): the detector hears late.
+// (`attack`): the detector hears late. A loop caught from the microphone
+// is then brought to the level of the demo's (-8 dBFS at its peak, by 40
+// dB at most, never down): a phone's microphone caught loops 35 dB
+// quieter than the demo player's.
 //
 // THE LOOPS. One clock, a bar long, runs for all; each loop is k of its
 // bars long and reads its buffer from the clock, so all stay in step. The
@@ -20,7 +23,8 @@
 // the loop comes in where your next bar would have.
 //
 //   catch(i, pos, len, xf)      ring frames pos to pos+len into loop i, the
-//                               seam xf frames (/filet/caught i pos len)
+//                               seam xf frames (/filet/caught i pos len g: g
+//                               what a take from the microphone was raised by)
 //   clock(start, base, cycle, lat)   the clock: a bar of base frames, in phase
 //                               with a loop of cycle frames from the ring frame
 //                               start, lat frames late (start < 0: from 0)
@@ -49,8 +53,10 @@
 
 Engine_Filet : CroneEngine {
 	classvar <nLoops = 4, <nPages = 8, <ringSecs = 120, <loopSecs = 24;
+	// the peak of the demo player's loops, where a microphone's are brought
+	classvar <takeLevel = 0.4, <maxLift = 100;
 	var ring, loops, books, ringFrames, loopFrames, sr, xf, demoBus, posBus, phaseBus, countBus, bus, sendBus,
-		grpD, ear, grpC, grpL, clockNode, loopNodes, master, lua, osc, levels, pans, demoLevel = 1;
+		grpD, ear, grpC, grpL, clockNode, loopNodes, master, lua, osc, levels, pans, demoLevel = 1, micOn = false;
 
 	*new { arg context, doneCallback;
 		^super.new(context, doneCallback);
@@ -68,10 +74,24 @@ Engine_Filet : CroneEngine {
 				var in = mic + In.ar(\demo.ir(0));
 				var run = \run.kr(1);
 				var ph = Phasor.ar(0, run, 0, BufFrames.ir(\ring.ir(0)));
-				var chain = FFT(LocalBuf(512), in, 0.5, 1);
 				// (Amplitude.kr on an audio input runs its times 64 times too fast)
-				var low = A2K.kr(Amplitude.ar(LPF.ar(LPF.ar(in, 200), 200), 0.001, 0.03));
 				var tot = A2K.kr(Amplitude.ar(in, 0.001, 0.03));
+				// THE EAR HEARS A QUIET ROOM. The room's floor is the level's
+				// low (it falls at once and rises 10 dB a second); what the
+				// detectors listen to is lifted until that floor is at -48
+				// dBFS, by 30 dB at most: a phone's microphone, with no gain
+				// control of its own, finds the onsets a studio one does. An
+				// onset then counts only if it stands out of the floor, by 6
+				// dB at the default sensitivity (4 to 11): lifted, the room's
+				// own noise would be heard as notes. The ring is not lifted.
+				// (Measured with a synthetic microphone: taps at -45 dBFS in
+				// a -65 dBFS room, 26 heard of 26, were 19; at -55, 25, were
+				// 9; the room alone, nothing, as before; the demo player
+				// unchanged.)
+				var quiet = LagUD.kr(tot, 6, 0.15).max(1e-6);
+				var lift = (0.004 / quiet).clip(1, 31.6).lag(0.5);
+				var chain = FFT(LocalBuf(512), in * lift, 0.5, 1);
+				var low = A2K.kr(Amplitude.ar(LPF.ar(LPF.ar(in, 200), 200), 0.001, 0.03)) * lift;
 				var lowOn = low > ((LagUD.kr(low, 0.06, 0.12) * 2.2) + 0.012);
 				var onset = Trig1.kr(((Onsets.kr(chain, \thresh.kr(0.3), \rcomplex, 0.8, 0.05, 8, 11) + lowOn) > 0) * run, 0.05);
 				var lw = DelayN.kr(tot, 0.02, 512 / SampleRate.ir);
@@ -80,10 +100,11 @@ Engine_Filet : CroneEngine {
 				var now = Sweep.kr(0, 1);
 				var pos = A2K.kr(Latch.ar(ph, K2A.ar(onset)));
 				var d1 = TDelay.kr(onset, 0.03);
+				var stands = Peak.kr(tot, onset) > (Latch.kr(quiet, onset) * (\thresh.kr(0.3) * 6).clip(1.6, 3.6));
 				BufWr.ar(in, \ring.ir(0), ph);
 				Out.ar(\posBus.ir(0), ph);
-				SendReply.kr(d1, '/filet/on', [PulseCount.kr(onset), pos, Latch.kr(now, onset),
-					Peak.kr(tot, onset), cen, Peak.kr(low, onset)]);
+				SendReply.kr(d1 * stands, '/filet/on', [PulseCount.kr(onset), pos, Latch.kr(now, onset),
+					Peak.kr(tot, onset), cen, Peak.kr(low / lift, onset)]);
 				SendReply.kr(Impulse.kr(25), '/filet/rms', [now, A2K.kr(ph), A2K.kr(Amplitude.ar(in, 0.003, 0.08)),
 					SampleRate.ir, BufFrames.ir(\ring.ir(0))]);
 			}),
@@ -131,6 +152,18 @@ Engine_Filet : CroneEngine {
 				var pk = Peak.kr(sig.abs, Delay1.kr(tick));
 				SendReply.kr(tick, '/filet/wave', [\kind.ir(0), \i.ir(0), PulseCount.kr(tick), pk]);
 				Line.kr(0, 0, dur + 0.03, doneAction: 2);
+			}),
+
+			// the peak of a catch: every sample, read 64 at a time (a loop of
+			// 24 s in 0.37 s)
+			SynthDef(\filet_peak, {
+				var b = \buf.ir(0), from = \from.ir(0), steps = (\n.ir(64).max(64) / 64).ceil;
+				var dur = steps / SampleRate.ir;
+				var k = Line.ar(0, steps, dur).floor * 64 + from;
+				var m = Array.fill(64, { arg j; BufRd.ar(1, b, k + j, 0, 1).abs }).reduce(\max);
+				var done = TDelay.kr(Impulse.kr(0), dur + 0.005);
+				SendReply.kr(done, '/filet/peak', [\id.ir(0), A2K.kr(Peak.ar(m))]);
+				FreeSelf.kr(TDelay.kr(done, 0.01));
 			}),
 
 			// a click, and where the ring was when it left
@@ -272,7 +305,7 @@ Engine_Filet : CroneEngine {
 					}));
 					context.server.sync;
 				};
-				lua.sendMsg('/filet/caught', i, pos, len);
+				lua.sendMsg('/filet/caught', i, pos, len, micOn.if({ this.raise(loops[i], 0, n) }, 1));
 			}, clock: SystemClock);
 		});
 
@@ -368,7 +401,7 @@ Engine_Filet : CroneEngine {
 		});
 
 		this.addCommand("listen", "i", { arg msg; ear.set(\run, msg[1].clip(0, 1)) });
-		this.addCommand("mic", "i", { arg msg; ear.set(\mic, msg[1].clip(0, 1)) });
+		this.addCommand("mic", "i", { arg msg; micOn = msg[1] > 0; ear.set(\mic, msg[1].clip(0, 1)) });
 		this.addCommand("micgain", "f", { arg msg; ear.set(\micgain, msg[1].clip(0, 16)) });
 		this.addCommand("thresh", "f", { arg msg; ear.set(\thresh, msg[1].clip(0.01, 2)) });
 
@@ -386,6 +419,22 @@ Engine_Filet : CroneEngine {
 		});
 		this.addCommand("space", "f", { arg msg; master.set(\space, msg[1].clip(0, 1)) });
 		this.addCommand("level", "f", { arg msg; master.set(\level, msg[1].clip(0, 2)) });
+	}
+
+	// a take from the microphone, up to the demo's level: its peak measured
+	// on the server, then the whole buffer scaled there (b_gen normalize).
+	// Called from a Routine; answers the gain.
+	raise { arg buf, from, n;
+		var id = UniqueID.next, peak, t0 = Main.elapsedTime, f, g = 1;
+		f = OSCFunc({ arg msg; if (msg[3].asInteger == id) { peak = msg[4] } }, '/filet/peak');
+		Synth.tail(grpL, \filet_peak, [\buf, buf, \from, from, \n, n, \id, id]);
+		while { peak.isNil and: { Main.elapsedTime - t0 < 3 } } { 0.01.wait };
+		f.free;
+		if (peak.notNil and: { peak > 1e-6 }) {
+			g = (takeLevel / peak).clip(1, maxLift);
+			if (g > 1.06) { buf.normalize(peak * g); context.server.sync } { g = 1 };
+		};
+		^g
 	}
 
 	free {

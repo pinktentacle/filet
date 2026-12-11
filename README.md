@@ -70,7 +70,12 @@ default).
 **Hearing.** The microphone is written into a ring of two minutes, in
 memory only. A spectral onset detector (with a second one on the lows)
 marks each note or stroke, with where it is in the ring and how loud it
-was.
+was. A quiet microphone (a phone's has no gain control of its own) is
+heard as a loud one: what the detectors listen to is lifted from the
+room's own floor, by 30 dB at most, and a note counts only if it stands
+out of that floor, so the room's noise is not taken for one. A loop
+caught from the microphone is brought to the demo player's level (-8
+dBFS at its peak, raised by 40 dB at most, never lowered).
 
 **The tempo.** Every pair of notes less than two seconds apart adds its
 interval to a histogram: the autocorrelation of the notes, cheaply. The
@@ -115,7 +120,10 @@ the loop's bar lines 0.4 ms from its own. The tempo finder alone: 72,
 note shows no step (the sample-to-sample jump 0.0002, the highs around
 it as anywhere else in the file). Level: RMS 0.06 with one loop and the
 demo playing, 0.08 with three, peaks under 0.8. The engine at 3 % CPU on
-average, 5 % at its peak.
+average, 5 % at its peak. With a synthetic microphone (taps at -45 dBFS
+in a -65 dBFS room): 26 notes heard of 26 (19 without the lift), at -55
+dBFS 25 (9 without), the room alone none; a loop caught from it raised
+35 dB, to -8 dBFS.
 
 The demo's sounds are synthetic and a simulation is not a room: **your
 playing is the real test**.

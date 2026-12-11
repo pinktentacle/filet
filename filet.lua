@@ -326,14 +326,21 @@ local function source()
   return input_demo() and params:get("demo_level") or nil
 end
 
--- the gain of a loop before its outline is read: from the loudest note in it
-local function guess_gain(a, b)
-  local src = source()
-  if src then return src end
+-- the loudest note heard from a to b
+local function loudest(a, b)
   local m = 0
   for _, o in ipairs(C.within(onsets, a, b)) do if o.peak > m then m = o.peak end end
+  return m
+end
+
+-- the gain of a loop before its outline is read: from the loudest note in
+-- it, as the engine raised it (a take from the microphone comes back at
+-- the demo's level)
+local function guess_gain(m, lift)
+  local src = source()
+  if src then return src end
   if m <= 0 then return 1 end
-  return util.clamp(0.3 / m, 0.25, 8)
+  return util.clamp(0.3 / (m * (lift or 1)), 0.25, 8)
 end
 
 local function free_slot()
@@ -434,7 +441,7 @@ local function catch_first(t_press)
   if clk then let_go(true) end
   catching.what = "caught"
   send_catch({ slot = 1, kind = "base", bars = f.bars, len = len, F = a,
-    bpm = 60 * f.bars * beats() / (len / sr), gain = guess_gain(f.start, f.start + f.len), src = source(), rep = f.rep })
+    bpm = 60 * f.bars * beats() / (len / sr), loud = loudest(f.start, f.start + f.len), src = source(), rep = f.rep })
 end
 
 -- a layer: bars of the clock, ending on the bar line just heard
@@ -469,7 +476,7 @@ local function catch_layer(t_press)
   end
   catching.what = "caught"
   send_catch({ slot = slot, kind = "layer", k = L.k, n0 = L.n, len = L.k * clk.base, F = heardF(L.n),
-    bars = L.k, bpm = clk.bpm, replace = rep, gain = guess_gain(L.start, L.start + L.len), src = source() })
+    bars = L.k, bpm = clk.bpm, replace = rep, loud = loudest(L.start, L.start + L.len), src = source() })
 end
 
 local function catch_now()
@@ -485,6 +492,7 @@ local function on_caught(a)
   if not (p and p.slot == i) then return end
   pending = nil
   catching = nil
+  if p.loud then p.gain = guess_gain(p.loud, a[4]) end
   if p.kind == "base" or p.kind == "page_base" then
     let_go(true)
     if p.kind == "base" then
