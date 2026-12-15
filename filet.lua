@@ -43,6 +43,11 @@ local function skip_splash()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 
 local DATA = _path.data .. "filet/"
 local RING = 120           -- seconds the engine remembers
@@ -860,16 +865,23 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid
+-- the grid: eight rows, each of them two keys high on a grid of sixteen
 
 local function grid_redraw()
   if not g then return end
+  local cols, rows = grid_size()
+  local h = math.max(1, rows // 8)
+  local function led(x, row, l)
+    for y = (row - 1) * h + 1, row * h do g:led(x, y, l) end
+  end
   g:all(0)
   if splashing() then
     local t = util.time() - splash_t0
-    for x = 1, 16 do
-      for y = 1, 8 do
-        local w = math.sin(x * 0.7 - t * 5 + math.sin(y * 0.9 + t)) * 0.5 + 0.5
+    for x = 1, cols do
+      for y = 1, rows do
+        -- drawn on sixteen by eight, whatever the grid's size
+        local gx, gy = (x - 0.5) * 16 / cols + 0.5, (y - 0.5) * 8 / rows + 0.5
+        local w = math.sin(gx * 0.7 - t * 5 + math.sin(gy * 0.9 + t)) * 0.5 + 0.5
         g:led(x, y, math.floor(w * w * 6 * util.clamp(Splash.DUR - t, 0, 1)))
       end
     end
@@ -877,19 +889,25 @@ local function grid_redraw()
     for i = 1, NL do
       local L = loops[i]
       if L then
-        for x = 1, 16 do
-          local pk = L.peaks and (L.peaks[(x - 1) * 4 + 1] or 0) / math.max(L.peaks.max or 0, 1e-4) or 0.2
-          g:led(x, i, L.muted and 1 or util.clamp(2 + math.floor(pk * 7), 2, 9))
+        local per = 64 // cols                 -- peaks to a key
+        for x = 1, cols do
+          local pk = 0.2
+          if L.peaks then
+            pk = 0
+            for q = (x - 1) * per + 1, x * per, 4 do pk = math.max(pk, L.peaks[q] or 0) end
+            pk = pk / math.max(L.peaks.max or 0, 1e-4)
+          end
+          led(x, i, L.muted and 1 or util.clamp(2 + math.floor(pk * 7), 2, 9))
         end
         local ph = loop_phase(i)
-        if ph and not L.muted then g:led(math.floor(ph * 16) + 1, i, 15) end
+        if ph and not L.muted then led(math.floor(ph * cols) + 1, i, 15) end
       end
     end
     for j = 1, NB do
-      if book[j] then g:led(j, 6, (j == sel_page) and 12 or (book[j].kept and 7 or 4)) end
+      if book[j] then led(j, 6, (j == sel_page) and 12 or (book[j].kept and 7 or 4)) end
     end
     local lv = catching and 15 or (pending and 10 or 3)
-    for x = 1, 16 do g:led(x, 8, lv) end
+    for x = 1, cols do led(x, 8, lv) end
   end
   g:refresh()
 end
@@ -905,9 +923,11 @@ local function grid_key(x, y, z)
   if z == 1 and skip_splash() then return end
   if z ~= 1 then return end
   woke = true
-  if y >= 1 and y <= NL then toggle_mute(y)
-  elseif y == 6 and x <= NB then sel_page = x; bring_back(x)
-  elseif y == 8 then catch_now() end
+  local _, rows = grid_size()
+  local row = (y - 1) // math.max(1, rows // 8) + 1
+  if row <= NL then toggle_mute(row)
+  elseif row == 6 and x <= NB then sel_page = x; bring_back(x)
+  elseif row == 8 then catch_now() end
 end
 
 -- ------------------------------------------------------------------------

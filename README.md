@@ -49,9 +49,10 @@ K1 + K3 drop it.
 if it fits their bars, else it starts anew), K1 + K3 keep it: a WAV
 file that loops by itself, in `dust/data/filet/`.
 
-**The grid**: rows 1 to 4 are the loops (their outline and where they
-are; a press mutes one), row 6 the notebook's pages (a press brings one
-back), row 8 catches.
+**The grid** (64, 128 or 256): rows 1 to 4 are the loops (their outline
+and where they are; a press mutes one), row 6 the notebook's pages (a
+press brings one back), row 8 catches. On a 256 each of these rows is two
+keys high.
 
 **With speakers or headphones.** On headphones, each layer is added to
 the others. With the microphone and **speakers** (the default), the
