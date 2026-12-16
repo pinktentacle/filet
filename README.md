@@ -12,7 +12,7 @@ down a marimba riff, then a bass, then a reed, as a player would.
 ![the opening: notes glint on a stream; a net drops, closes, and its knots become the title](screenshots/opening.png)
 ![listening: what is heard flows in from the right, a dot for each note; the tempo heard above](screenshots/listening.png)
 ![K3: the net is cast on the stretch that closes best, and hauled up](screenshots/casting.png)
-![four loops, as rings that turn; the stream goes on under them, with the loop's bar lines](screenshots/loops.png)
+![three loops, as rings that turn; the stream goes on under them, with the loop's bar lines](screenshots/loops.png)
 ![the loops: each one's outline and where it is; level and pan](screenshots/mix.png)
 ![the notebook: a page for each catch](screenshots/notebook.png)
 

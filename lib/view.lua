@@ -58,13 +58,18 @@ end
 
 local function header(d, title)
   ear(d)
-  text(9, 6, title or (d.demo and "demo" or "mic"), 5)
-  if d.clk then
-    text(64, 6, string.format("%.1f bpm", d.clk.bpm), 12, "c")
-  elseif d.tempo_fixed then
-    text(64, 6, d.tempo_fixed .. " bpm", 8, "c")
+  title = title or (d.demo and "demo" or "mic")
+  text(9, 6, title, 5)
+  local s, l
+  if d.clk then s, l = string.format("%.1f bpm", d.clk.bpm), 12
+  elseif d.tempo_fixed then s, l = d.tempo_fixed .. " bpm", 8
   elseif d.live_bpm and d.live_conf > 0.2 then
-    text(64, 6, string.format("~%d bpm", math.floor(d.live_bpm + 0.5)), 5, "c")
+    s, l = string.format("~%d bpm", math.floor(d.live_bpm + 0.5)), 5
+  end
+  if s then
+    -- in the middle, or further right when the page's name is long
+    local x = math.max(64 - screen.text_extents(s) / 2, 9 + screen.text_extents(title) + 5)
+    text(math.floor(x), 6, s, l)
   end
   page_dots(d.page)
 end
@@ -443,15 +448,15 @@ local function notebook(d)
   if b then
     ring(34, 36, 13, b.peaks, b.gain, 11, false, 3.5, 3.5)
     circle(34, 36, 2, 6, true)
-    text(56, 19, "page " .. d.sel_page, 15)
-    text(56, 29, plural(b.bars, "bar") .. "  " .. math.floor(b.bpm + 0.5) .. " bpm", 8)
+    text(54, 19, "page " .. d.sel_page, 15)
+    text(54, 29, plural(b.bars, "bar") .. " " .. math.floor(b.bpm + 0.5) .. " bpm", 8)
     if b.kept then
-      text(56, 39, "kept: " .. b.kept:gsub("%.wav$", ""), 6)
+      text(54, 39, "kept: " .. b.kept:gsub("%.wav$", ""), 6)
     else
-      text(56, 39, "caught " .. age_str(d.t - (b.when or d.t)), 6)
+      text(54, 39, "caught " .. age_str(d.t - (b.when or d.t)), 6)
     end
-    text(56, 52, b.ready and "K3 bring back" or "reading...", 5)
-    text(56, 61, b.kept and "" or "K1+K3 keep", 5)
+    text(54, 52, b.ready and "K3 bring back" or "reading...", 5)
+    text(54, 61, b.kept and "" or "K1+K3 keep", 5)
   else
     text(64, 28, "an empty page", 6, "c")
     text(64, 42, "each catch is", 4, "c")

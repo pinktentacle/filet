@@ -972,7 +972,7 @@ function key(n, z)
   local first = not woke
   woke = true
   if first and input_demo() then
-    say("the demo plays: K3 when you like it", 2.6)
+    say("the demo: K3 to catch it", 2.6)
     return
   end
   if n == 2 then
