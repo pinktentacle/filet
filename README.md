@@ -1,5 +1,7 @@
 # filet
 
+![the opening: notes glint on a stream; a net drops, closes, and its knots become the title](screenshots/opening.png)
+
 A net cast over the last two minutes of your playing. filet listens all
 the time, without anyone pressing record. When a passage was good, press
 K3: it finds, in what it just heard, the loop of 1, 2, 4 or 8 bars that
@@ -8,13 +10,6 @@ next bar would have. Play over it and press K3 again: another layer,
 caught on the loop's bars. Every catch is written in a notebook; keep
 the ones you like as files. No instrument at hand? The demo player lays
 down a marimba riff, then a bass, then a reed, as a player would.
-
-![the opening: notes glint on a stream; a net drops, closes, and its knots become the title](screenshots/opening.png)
-![listening: what is heard flows in from the right, a dot for each note; the tempo heard above](screenshots/listening.png)
-![K3: the net is cast on the stretch that closes best, and hauled up](screenshots/casting.png)
-![three loops, as rings that turn; the stream goes on under them, with the loop's bar lines](screenshots/loops.png)
-![the loops: each one's outline and where it is; level and pan](screenshots/mix.png)
-![the notebook: a page for each catch](screenshots/notebook.png)
 
 ## Install
 
@@ -42,12 +37,28 @@ notebook). With loops playing, K3 catches what you played over them: the
 bars of the loop's clock that end on the last bar line you played (if
 you press just before a bar line, it waits for it).
 
+While you play, the net page shows what is heard flowing in from the right, a line for each note, and the tempo it hears at the top.
+
+![listening: what is heard flows in from the right, a dot for each note; the tempo heard above](screenshots/listening.png)
+
+After K3, the stretch that was caught is the checked block at the bottom right; the screen says how many bars it is and at what tempo.
+
+![K3: the net is cast on the stretch that closes best, and hauled up](screenshots/casting.png)
+
+With loops playing, each one is a ring on the right that turns, with its length and the number of loops on the left. The stream goes on under them, with the bar lines of the loop.
+
+![three loops, as rings that turn; the stream goes on under them, with the loop's bar lines](screenshots/loops.png)
+
 **The loops** — E2 a loop, E3 its level, K1 + E3 its pan, K3 mute it,
-K1 + K3 drop it.
+K1 + K3 drop it. On the screen each line is a loop: its number and its length in bars, then its outline with a bright mark where it is now. A dotted line is free for the next one.
+
+![the loops: each one's outline and where it is; level and pan](screenshots/mix.png)
 
 **The notebook** — E2 a page, K3 bring it back (with the loops playing
 if it fits their bars, else it starts anew), K1 + K3 keep it: a WAV
-file that loops by itself, in `dust/data/filet/`.
+file that loops by itself, in `dust/data/filet/`. On the screen each catch is a page: its outline as a ring, its length and tempo, and when it was caught. The squares on the right are the pages, the white one is the page you see.
+
+![the notebook: a page for each catch](screenshots/notebook.png)
 
 **The grid** (64, 128 or 256): rows 1 to 4 are the loops (their outline
 and where they are; a press mutes one), row 6 the notebook's pages (a
